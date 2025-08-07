@@ -1,5 +1,5 @@
-import { View } from "react-native";
-import Todo from "./screen/Todo/Todo";
+
+import AllScreen from "./Navigation/Stack/AllScreen";
 
 export default function RootLayout() {
 
@@ -8,10 +8,7 @@ export default function RootLayout() {
   return (
 
     <>
-      <View>
-        <Todo />
-      </View>
-     
+     <AllScreen />
     </>
 
   );
