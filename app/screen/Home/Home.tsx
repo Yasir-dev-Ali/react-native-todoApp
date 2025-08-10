@@ -1,11 +1,12 @@
 import PageLayout from '@/component/Layout/MainLayout';
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import moment from 'moment';
-import React from 'react';
-import { Dimensions, FlatList, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Dimensions, FlatList,  ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { IStackScreen } from '../../Navigation/Stack/AllScreen';
 import TodoItem from '@/component/Card/TodoItem';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
 type propsType = NativeStackScreenProps<IStackScreen, "Home">
@@ -18,160 +19,58 @@ export interface ITodoItem {
     time: string;
     notes: string;
     completed: boolean;
+
 }
 
-const data = [
-    {
-        id: 1,
-        title: "Study Lesson 1",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Study the new lesson for the upcoming exam.",
-        completed: false
-    },
-    {
-        id: 2,
-        title: "Grocery Shopping",
-        category: "notes",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Buy groceries for the week.",
-        completed: false
-    },
-    {
-        id: 3,
-        title: "Workout",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Complete a 30-minute workout session.",
-        completed: true
-    },
-    {
-        id: 4,
-        title: "Read a Book",
-        category: "event",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Finish reading the current book.",
-        completed: false
-    },
-    {
-        id: 5,
-        title: "Plan a Trip",
-        category: "event",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Plan the itinerary for the upcoming trip.",
-        completed: false
-    },
-    {
-        id: 6,
-        title: "Attend Meeting",
-        category: "notes",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Attend the team meeting scheduled for tomorrow.",
-        completed: true
-    },
-    {
-        id: 7,
-        title: "Complete Project",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Finish the project by the end of the week.",
-        completed: false
-    },
-    {
-        id: 8,
-        title: "Call Mom",
-        category: "notes",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Call mom to check in.",
-        completed: false
-    },
-    {
-        id: 9,
-        title: "Write Blog Post",
-        category: "event",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Write a new blog post for the website.",
-        completed: false
-    },
-    {
-        id: 10,
-        title: "Clean the House",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Clean the house before the weekend.",
-        completed: false
-    },
-    {
-        id: 11,
-        title: "Prepare Presentation",
-        category: "notes",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Prepare the presentation for the upcoming meeting.",
-        completed: false
-    },
-    {
-        id: 12,
-        title: "Buy Birthday Gift",
-        category: "event",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Buy a birthday gift for a friend.",
-        completed: true
-    },
-    {
-        id: 13,
-        title: "Organize Files",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Organize files and documents on the computer.",
-        completed: false
-    },
-    {
-        id: 14,
-        title: "Attend Workshop",
-        category: "notes",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Attend the workshop on personal development.",
-        completed: true
-    },
-    {
-        id: 15,
-        title: "Plan Weekend",
-        category: "event",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Plan activities for the weekend.",
-        completed: true
-    },
-    {
-        id: 16,
-        title: "Update Resume",
-        category: "goal",
-        date: new Date().toISOString(),
-        time: new Date().toISOString(),
-        notes: "Update the resume with recent experiences.",
-        completed: true
-    },
-]
+
 
 const Home = (props: propsType) => {
     const { navigation } = props;
     const { width, height } = Dimensions.get('window');
-    const [todos, setTodos] = React.useState<ITodoItem[]>(data);
+    const [todos, setTodos] = React.useState<ITodoItem[]>([]);
+    const [selectedId, setSelectedId] = React.useState<number[]>([]);
 
+   
+
+    const getDataTodo = async () => {
+        let data: any = await AsyncStorage.getItem('todoList');
+        data = data ? JSON.parse(data) : [];
+        setTodos(data);
+    }
+
+    useEffect(() => {
+        getDataTodo();
+    }, []);
+
+    
+    const handleSelect = (id: number) => {
+        if (selectedId.includes(id)) {
+            setSelectedId(selectedId.filter(item => item !== id));
+            console.log("Deselected:", id);
+        } else {
+            setSelectedId([...selectedId, id]);
+            
+        }
+    };
+    const handleCompletedTask = async () => {
+        if (selectedId?.length) {
+            let copyTodo = [...todos];
+            let updateTodo = copyTodo.map((todo) => selectedId.includes(todo.id) ? { ...todo, completed: true } : todo);
+            await AsyncStorage.setItem('todoList', JSON.stringify(updateTodo));
+            setTodos(updateTodo);
+            setSelectedId([]);
+        }
+       
+
+    };
+
+    const handleClearCompleted = () => {
+        const updatedTodos = todos.filter(todo => !todo.completed);
+        setTodos(updatedTodos);
+        AsyncStorage.setItem('todoList', JSON.stringify(updatedTodos));
+
+
+    };
 
 
     return (
@@ -197,7 +96,7 @@ const Home = (props: propsType) => {
                                 data={todos.filter(todo => !todo.completed)} // ✅ Only uncompleted
                                 keyExtractor={(item) => item.id.toString()}
                                 renderItem={({ item }) =>
-                                    <TodoItem item={item} />
+                                    <TodoItem item={item}  selectedId={selectedId} handleSelect={handleSelect} />
                                 }
                             />
                        
@@ -212,7 +111,7 @@ const Home = (props: propsType) => {
                             <Text style={{ fontWeight: "bold", fontSize: 16, letterSpacing: .6, }}>
                                 Completed
                             </Text>
-                            <TouchableOpacity >
+                            <TouchableOpacity onPress={handleClearCompleted}>
                                 <Text style={{ fontSize: 16, color: "red" }}>
                                     Clear All
                                 </Text>
@@ -226,7 +125,8 @@ const Home = (props: propsType) => {
                                 data={todos.filter(todo => todo.completed)}
                                 keyExtractor={(item) => item.id.toString()}
                                 renderItem={({ item }) =>
-                                    <TodoItem item={item} />
+                                    // <TodoItem item={item} />
+                                    <TodoItem item={item}  selectedId={selectedId} handleSelect={handleSelect} />
 
                                 }
 
@@ -236,11 +136,14 @@ const Home = (props: propsType) => {
                     </View>
                 </View>
             </ScrollView>
-            {
-
-                <TouchableOpacity style={styles.btn} onPress={() => navigation.navigate("AddTask")}>
-                    <Text style={styles.btnText}>Add New Task</Text>
+            {selectedId?.length > 0 
+                ? <TouchableOpacity style={styles.btn} onPress={ handleCompletedTask}>
+                   <Text style={styles.btnText}>Add To Completed </Text>
                 </TouchableOpacity>
+                :<TouchableOpacity style={styles.btn} onPress={() => navigation.navigate("AddTask")}>
+                   <Text style={styles.btnText}>Add New Task</Text>
+                </TouchableOpacity>
+
             }
 
         </PageLayout>
